@@ -5,6 +5,8 @@ declare global {
 		interface Locals {
 			user: import('$lib/server/auth').SessionValidationResult['user'];
 			session: import('$lib/server/auth').SessionValidationResult['session'];
+			visitor: import('$lib/server/visitor').VisitorSessionValidationResult['visitor'];
+			visitorSession: import('$lib/server/visitor').VisitorSessionValidationResult['visitorSession'];
 		}
 	} // interface Error {}
 	// interface Locals {}

@@ -1,38 +1,192 @@
-# sv
+# blsos.fr - Plateforme BLSES
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+Plateforme immersive d'aide à la préparation du concours **BLSES** (équivalent B/L hypokhâgne / ENS) destinée aux étudiants en sciences humaines.
 
-## Creating a project
+## 🚀 Démarrage rapide
 
-If you're seeing this, you've probably already done this step. Congrats!
+### Prérequis
+- Node.js 18+
+- Docker & Docker Compose
+- npm ou pnpm
 
-```sh
-# create a new project in the current directory
-npx sv create
+### Installation
+```bash
+# Cloner le projet
+git clone <repository-url>
+cd blsos
 
-# create a new project in my-app
-npx sv create my-app
+# Installer les dépendances
+npm install
+
+# Configurer l'environnement (voir section Configuration)
 ```
 
-## Developing
+## 🗄️ Configuration de la base de données
 
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
+### Développement local (recommandé)
 
-```sh
+1. **Démarrer PostgreSQL local :**
+```bash
+# Démarrer la base de données locale (PostgreSQL 16 + pgAdmin)
+docker compose up -d
+
+# Vérifier que le service est actif
+docker compose ps
+```
+
+2. **Configurer l'environnement :**
+Créez un fichier `.env.development` à la racine (les scripts le créent si absent) :
+```bash
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/blsos_dev"
+NODE_ENV=development
+```
+
+3. **Exécuter les migrations :**
+```bash
+# Créer les tables
+npm run db:push
+
+# Ou générer et appliquer les migrations
+npm run db:generate
+npm run db:migrate
+```
+
+4. **Onboarding en une commande (optionnel) :**
+```bash
+# Linux/macOS
+./scripts/dev-setup.sh
+
+# Windows
+scripts\\dev-setup.bat
+```
+Ce script démarre Docker, crée `.env.development` si nécessaire et applique les migrations.
+
+### Production (Supabase)
+
+1. **Configurer l'environnement :**
+Créez un fichier `.env.production` :
+```bash
+DATABASE_URL="postgresql://postgres:[PASSWORD]@db.ksjyjqrrndcpqhjoaqzd.supabase.co:5432/postgres"
+SUPABASE_URL="https://ksjyjqrrndcpqhjoaqzd.supabase.co"
+SUPABASE_ANON_KEY="your-anon-key"
+SUPABASE_SERVICE_ROLE_KEY="your-service-role-key"
+NODE_ENV=production
+```
+
+2. **Déployer les migrations :**
+```bash
+# Assurez-vous d'avoir NODE_ENV=production avant d'exécuter
+npm run db:push
+```
+
+## 🛠️ Développement
+
+### Démarrer le serveur de développement
+```bash
+# Avec base de données locale
 npm run dev
 
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
+# Le serveur sera disponible sur http://localhost:5173
 ```
 
-## Building
+### Commandes utiles
+```bash
+# Base de données
+npm run db:push          # Appliquer les changements de schéma
+npm run db:generate      # Générer les migrations
+npm run db:migrate       # Exécuter les migrations
+npm run db:studio        # Interface graphique Drizzle
 
-To create a production version of your app:
-
-```sh
-npm run build
+# Développement
+npm run dev              # Serveur de développement
+npm run build            # Build de production
+npm run preview          # Prévisualiser le build
+npm run lint             # Linter le code
+npm run format           # Formater le code
 ```
 
-You can preview the production build with `npm run preview`.
+### Flux dev ↔ prod (Postgres local ↔ Supabase)
+- Développez localement sur Postgres via `docker compose up -d` et `.env.development`.
+- Générez des migrations avec `npm run db:generate`.
+- Validez les migrations localement avec `npm run db:migrate`.
+- Pour la production, exportez/chargez `NODE_ENV=production` (Vercel le fait) et exécutez `npm run db:push` pour synchroniser le schéma sur Supabase via `DATABASE_URL` production.
+- Sur Vercel, définissez les variables d'environnement: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
 
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+## 🐳 Base de données locale
+
+### Services disponibles
+- **PostgreSQL** : `localhost:5432`
+- **pgAdmin** : `http://localhost:8080` (admin@blsos.local / admin)
+
+### Connexion directe
+```bash
+# Avec psql
+psql postgresql://postgres:postgres@localhost:5432/blsos_dev
+
+# Avec Docker
+docker exec -it blsos-postgres psql -U postgres -d blsos_dev
+```
+
+### Gestion des données
+```bash
+# Arrêter les services
+docker compose down
+
+# Supprimer les données (⚠️ ATTENTION)
+docker compose down -v
+
+# Redémarrer proprement
+docker compose restart
+```
+
+## 🏗️ Architecture
+
+### Stack technique
+- **Frontend** : SvelteKit + TypeScript + TailwindCSS
+- **Backend** : SvelteKit + Drizzle ORM
+- **Base de données** : PostgreSQL (local) / Supabase (production)
+- **Authentification** : Lucia Auth
+- **Déploiement** : Vercel
+
+### Fonctionnalités
+- ✅ **Session visiteur persistante** : Expérience fluide sans compte
+- ✅ **Fiches de cours** : 6 matières (Histoire, Philosophie, Littérature, SES, Maths, Anglais)
+- ✅ **Frise chronologique interactive** : Filtrable par thème/personnage
+- ✅ **Carte mentale des liens** : Concepts interconnectés
+- ✅ **Expérience personnalisée** : Notes, préférences, progression
+- ✅ **Migration vers compte** : Transition fluide visiteur → utilisateur
+
+## 📚 Documentation
+
+- [Système de session visiteur](docs/visitor-session-system.md)
+- [Configuration des environnements](docs/environment-setup.md)
+
+## 🚀 Déploiement
+
+### Vercel (recommandé)
+```bash
+# Installer Vercel CLI
+npm i -g vercel
+
+# Déployer
+vercel --prod
+```
+
+### Variables d'environnement Vercel
+Configurer dans le dashboard Vercel :
+- `DATABASE_URL` : URL Supabase
+- `SUPABASE_URL` : URL du projet
+- `SUPABASE_ANON_KEY` : Clé publique
+- `SUPABASE_SERVICE_ROLE_KEY` : Clé de service
+
+## 🤝 Contribution
+
+1. Fork le projet
+2. Créer une branche (`git checkout -b feature/amazing-feature`)
+3. Commit (`git commit -m 'Add amazing feature'`)
+4. Push (`git push origin feature/amazing-feature`)
+5. Ouvrir une Pull Request
+
+## 📄 Licence
+
+Ce projet est sous licence MIT. Voir le fichier `LICENSE` pour plus de détails.
